@@ -1,3 +1,5 @@
+import time
+total_start_time = time.time()
 import os
 import json
 import pandas as pd
@@ -24,7 +26,7 @@ EPOCHS = 30
 # =========================
 # 2. Read CSV
 # =========================
-
+start_data_time = time.time()
 df = pd.read_csv(CSV_PATH, on_bad_lines="skip")
 
 print("Total rows:", len(df))
@@ -150,7 +152,8 @@ test_gen = ClothesDataGenerator(
     shuffle=False
 )
 
-
+data_time = time.time() - start_data_time
+print(f" -> Hoàn tất xử lý dữ liệu và Generator trong: {data_time:.2f} giây")
 # =========================
 # 8. Build model
 # =========================
@@ -183,7 +186,7 @@ early_stop = tf.keras.callbacks.EarlyStopping(
 # =========================
 # 10. Train
 # =========================
-
+start_train_time = time.time()
 history = model.fit(
     train_gen,
     epochs=EPOCHS,
@@ -191,26 +194,33 @@ history = model.fit(
     callbacks=[early_stop],
     verbose=1
 )
+train_time = time.time() - start_train_time
+print(f"\n -> [BẤM GIỜ] Huấn luyện hoàn tất trong: {train_time // 60:.0f} phút {train_time % 60:.0f} giây")
 
 
 # =========================
 # 11. Evaluate
 # =========================
-
+start_eval_time = time.time()
 test_loss, test_acc = model.evaluate(test_gen)
 
 print("Test loss:", test_loss)
 print("Test accuracy:", test_acc)
 
-
+eval_time = time.time() - start_eval_time
+print(f" -> Đánh giá hoàn tất trong: {eval_time:.2f} giây")
 # =========================
 # 12. Save model + label map
 # =========================
-
+start_save_time = time.time()
 model.save("clothes_model.h5")
 
 with open("label_map.json", "w", encoding="utf-8") as f:
     json.dump(idx_to_label, f, ensure_ascii=False, indent=4)
-
+save_time = time.time() - start_save_time
 print("Saved model to clothes_model.h5")
 print("Saved label map to label_map.json")
+print(f" -> Lưu file hoàn tất trong: {save_time:.2f} giây")
+
+total_time = time.time() - total_start_time
+print(f"\n[THÀNH CÔNG] Tổng thời gian chạy toàn bộ kịch bản: {total_time // 60:.0f} phút {total_time % 60:.0f} giây")

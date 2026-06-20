@@ -2,14 +2,20 @@ import numpy as np
 import tensorflow as tf
 import json
 from utils.preprocess import preprocess_image
-
+import time
+total_start_time = time.time()
 
 # =========================
 # 1. Load model
 # =========================
 
+print("\n[1] Đang tải AI Model...")
+start_load_time = time.time()
+
 model = tf.keras.models.load_model("clothes_model.h5")
 
+load_time = time.time() - start_load_time
+print(f" -> Hoàn tất tải Model trong: {load_time:.2f} giây")
 
 # =========================
 # 2. Load label map
@@ -26,12 +32,17 @@ idx_to_label = {int(k): v for k, v in idx_to_label.items()}
 # 3. Preprocess ảnh
 # =========================
 
-user_img_path = "test_images/test_pants_1.png"   
+user_img_path = "test_images/redshirts.jpg"   
+print(f"\n[2] Đang đọc và dự đoán ảnh: {user_img_path}")
+
+start_pred_time = time.time()
 
 img = preprocess_image(user_img_path, target_size=(128, 128), mode = "default")
 
 # thêm batch dimension
 img = np.expand_dims(img, axis=0)
+pred_time = (time.time() - start_pred_time) * 1000 # Đổi ra mili-giây
+print(f" -> Hoàn tất dự đoán trong: {pred_time:.2f} ms")
 
 
 # =========================
@@ -48,6 +59,7 @@ confidence = np.max(pred)
 # 5. In kết quả
 # =========================
 
+
 print("Prediction:", idx_to_label[pred_class])
 print("Confidence:", confidence)
 
@@ -63,6 +75,8 @@ for i in top3:
     print(f"{idx_to_label[i]}: {pred[0][i]:.4f}")
 
 # chạy thử logic xuất style
+
+start_style_time = time.time()
 from utils.style_engine import infer_style
 predicted_class = idx_to_label[pred_class]
 from utils.color_extractor import extract_color_features, rgb_to_color_name
@@ -85,21 +99,10 @@ print("Inferred style:", style)
 print("Style scores:", scores)
 
 import cv2
-import matplotlib.pyplot as plt
-
-
-import cv2
-import matplotlib.pyplot as plt
-
-
-import cv2
-import matplotlib.pyplot as plt
-
-
-import cv2
 import numpy as np
 import matplotlib.pyplot as plt
-
+style_time = (time.time() - start_style_time) * 1000
+print(f" -> Hoàn tất phân tích Style trong: {style_time:.2f} ms")
 
 def get_item_image_path(item):
     if item.get("source") == "User uploaded item":
@@ -202,6 +205,8 @@ gender = input("Choose gender (Men/Women/Unisex): ").strip()
 if gender not in ["Men", "Women", "Unisex"]:
     gender = "Unisex"
 
+start_rec_time = time.time()
+
 outfit = recommend_outfit(
     csv_path="styles.csv",
     input_class=predicted_class,
@@ -210,4 +215,11 @@ outfit = recommend_outfit(
     user_image_path=user_img_path,
     gender=gender
 )
+rec_time = time.time() - start_rec_time
+print(f" -> Hoàn tất tìm kiếm gợi ý trong: {rec_time:.2f} giây")
+
+total_time = time.time() - total_start_time
+print(f"\n[THÀNH CÔNG] Tổng thời gian chạy toàn bộ script: {total_time:.2f} giây")
+
 show_outfit_balanced(outfit)
+
